@@ -3,58 +3,255 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arch84u AI Space</title>
+    <title>Arch84u Core AI Hub</title>
     <style>
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-secondary: #131a26;
+            --accent-cyan: #00f0ff;
+            --accent-purple: #9d4edd;
+            --text-main: #e2e8f0;
+            --text-muted: #64748b;
+        }
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #0b0f19;
-            color: #e2e8f0;
-            text-align: center;
-            padding: 60px 20px;
+            font-family: 'Courier New', Courier, monospace;
+            background-color: var(--bg-primary);
+            color: var(--text-main);
             margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
         }
-        .container {
-            max-width: 600px;
-            margin: 0 auto;
-            background: #1e293b;
-            padding: 30px;
-            border-radius: 12px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        header {
+            background-color: var(--bg-secondary);
+            padding: 15px;
+            text-align: center;
+            border-bottom: 2px solid var(--accent-cyan);
+            box-shadow: 0 4px 15px rgba(0, 240, 255, 0.1);
         }
-        h1 { color: #38bdf8; margin-bottom: 10px; }
-        p { font-size: 16px; color: #94a3b8; line-height: 1.6; }
-        .status {
-            display: inline-block;
-            background: #10b981;
-            color: white;
-            padding: 5px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-            margin-top: 15px;
+        h1 {
+            margin: 0;
+            font-size: 20px;
+            letter-spacing: 2px;
+            color: var(--accent-cyan);
+            text-shadow: 0 0 8px rgba(0, 240, 255, 0.5);
+        }
+        .subtitle {
+            font-size: 11px;
+            color: var(--accent-purple);
+            margin-top: 4px;
+        }
+        #chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .message {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 8px;
+            line-height: 1.5;
+            font-size: 14px;
+            word-wrap: break-word;
+        }
+        .user-msg {
+            background-color: #1e293b;
+            align-self: flex-end;
+            border-left: 3px solid var(--accent-purple);
+        }
+        .ai-msg {
+            background-color: var(--bg-secondary);
+            align-self: flex-start;
+            border-left: 3px solid var(--accent-cyan);
+        }
+        .code-block {
+            background: #000000;
+            color: #39ff14;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: monospace;
+            white-space: pre-wrap;
+            margin-top: 8px;
+            border: 1px solid #222;
+        }
+        .generated-image {
+            max-width: 100%;
+            border-radius: 6px;
+            margin-top: 8px;
+            border: 1px solid var(--accent-cyan);
+        }
+        #controls-panel {
+            background: var(--bg-secondary);
+            padding: 10px;
+            display: flex;
+            gap: 10px;
+            border-top: 1px solid #1e293b;
+        }
+        input[type="text"] {
+            background: #000;
+            border: 1px solid var(--text-muted);
+            color: var(--text-main);
+            padding: 12px;
+            border-radius: 6px;
+            font-family: inherit;
+        }
+        #api-key-input { width: 30%; }
+        #user-input { flex: 1; }
+        button {
+            background: linear-gradient(45deg, var(--accent-purple), var(--accent-cyan));
+            border: none;
+            color: #000;
+            font-weight: bold;
+            padding: 0 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        button:hover {
+            opacity: 0.9;
         }
     </style>
 </head>
 <body>
 
-    <div class="container">
-        <h1>Arch84u's Hub</h1>
-        <p>Welcome to my personal workspace, built entirely from a Samsung tablet and hosted on GitHub Pages.</p>
-        <div class="status">● System Live</div>
+    <header>
+        <h1>ARCH84U // COGNITIVE_CORE</h1>
+        <div class="subtitle">[ UNRESTRICTED ARCHITECTURE // PERSISTENT MEMORY MODULE LIVE ]</div>
+    </header>
+
+    <div id="chat-container"></div>
+
+    <div id="controls-panel">
+        <input type="text" id="api-key-input" placeholder="Bearer Token / Key" title="Enter your API key provider endpoint here">
+        <input type="text" id="user-input" placeholder="Ask anything, generate images, or request scripts (Python, Lua, Termux)...">
+        <button onclick="handleSend()">RUN</button>
     </div>
 
-    <!-- AI Chatbot Script Widget Box -->
-    <script src="https://unpkg.com"></script>
     <script>
-        new CozeWebChat.WebChat({
-            config: {
-                title: 'My Assistant',
-            },
-            componentProps: {
-                title: 'AI Chat',
-            },
-        });
-    </script>
+        // Load persistent memory history from tablet local storage
+        let conversationHistory = JSON.parse(localStorage.getItem('ai_memory')) || [
+            { role: "system", content: "You are an expert computing core. You specialize in programming scripts, Termux workflow configurations, Python terminal deployment, and Lua programming structures. Provide clean, usable source code when prompted." }
+        ];
 
-</body>
-</html>
+        const chatContainer = document.getElementById('chat-container');
+        const userInput = document.getElementById('user-input');
+        const apiKeyInput = document.getElementById('api-key-input');
 
+        // Load saved API key preference if it exists
+        if(localStorage.getItem('api_token')) {
+            apiKeyInput.value = localStorage.getItem('api_token');
+        }
+
+        function saveMemory() {
+            localStorage.setItem('ai_memory', JSON.stringify(conversationHistory));
+            localStorage.setItem('api_token', apiKeyInput.value);
+        }
+
+        function renderMessages() {
+            chatContainer.innerHTML = '';
+            conversationHistory.forEach(msg => {
+                if(msg.role === 'system') return;
+                const div = document.createElement('div');
+                div.className = `message ${msg.role === 'user' ? 'user-msg' : 'ai-msg'}`;
+                
+                // Formatter helper for text descriptions vs raw code outputs
+                if(msg.content && msg.content.includes("```")) {
+                    const sections = msg.content.split("```");
+                    sections.forEach((part, index) => {
+                        if(index % 2 === 1) { // Inside triple backticks
+                            const codeElem = document.createElement('pre');
+                            codeElem.className = 'code-block';
+                            codeElem.textContent = part.replace(/^(python|lua|bash|sh|text)\n/, '');
+                            div.appendChild(codeElem);
+                        } else {
+                            const txt = document.createTextNode(part);
+                            div.appendChild(txt);
+                        }
+                    });
+                } else if(msg.isImage) {
+                    const img = document.createElement('img');
+                    img.className = 'generated-image';
+                    img.src = msg.content;
+                    div.appendChild(img);
+                } else {
+                    div.textContent = msg.content;
+                }
+                chatContainer.appendChild(div);
+            });
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        async function handleSend() {
+            const prompt = userInput.value.trim();
+            if(!prompt) return;
+
+            // Push User input
+            conversationHistory.push({ role: "user", content: prompt });
+            userInput.value = '';
+            renderMessages();
+            saveMemory();
+
+            // Check if user is asking for an image layer
+            if(prompt.toLowerCase().startsWith('/image ') || prompt.toLowerCase().includes('generate image')) {
+                await executeImageGeneration(prompt);
+            } else {
+                await executeTextModel(prompt);
+            }
+        }
+
+        async function executeTextModel(prompt) {
+            const token = apiKeyInput.value || "0000000000"; // Fallback to anonymous tier for open routers
+            
+            // Append temporary loader UI element
+            const loader = document.createElement('div');
+            loader.className = 'message ai-msg';
+            loader.textContent = 'Processing instruction sequence...';
+            chatContainer.appendChild(loader);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+
+            try {
+                // Connecting to free routing endpoint pipeline
+                const response = await fetch("https://openrouter.ai", {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${token}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        "model": "meta-llama/llama-3-8b-instruct:free", // Points to highly open free foundational tiers
+                        "messages": conversationHistory
+                    })
+                });
+                
+                const data = await response.json();
+                chatContainer.removeChild(loader);
+                
+                if(data.choices && data.choices[0]) {
+                    const reply = data.choices[0].message.content;
+                    conversationHistory.push({ role: "assistant", content: reply });
+                    renderMessages();
+                    saveMemory();
+                } else {
+                    throw new Error("Invalid response structural sequence.");
+                }
+            } catch (err) {
+                if (chatContainer.contains(loader)) chatContainer.removeChild(loader);
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'message ai-msg';
+                errorDiv.textContent = "System offline. Input a valid OpenRouter API key inside the bearer field to complete the loop.";
+                chatContainer.appendChild(errorDiv);
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+        }
+
+        async function executeImageGeneration(prompt) {
+            const cleanedPrompt = prompt.replace(/\/image\s+/i, '').replace(/generate image/i, '');
+            const loader = document.createElement('div');
+            loader.className = 'message ai-msg';
+            loader.textContent = `Compiling rendering structures for: "${cleanedPrompt.trim()}"...`;
+chatContainer.appendChild(loader);try {// Fixed public image processing node routing URL syntaxconst targetUrl = https://pollinations.ai{encodeURIComponent(cleanedPrompt.trim())}?width=512&height=512&seed=${Math.floor(Math.random()*100000)};if (chatContainer.contains(loader)) chatContainer.removeChild(loader);conversationHistory.push({ role: "assistant", content: targetUrl, isImage: true });renderMessages();saveMemory();} catch(e) {if (chatContainer.contains(loader)) chatContainer.removeChild(loader);loader.textContent = "Visual processing framework timed out.";}}// Initialize Render Array SequencerenderMessages();
